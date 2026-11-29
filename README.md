@@ -64,13 +64,15 @@ quedan en primer plano; presiona `Ctrl+C` para detener todo.
 | --- | --- | --- |
 | `cli` | llama-server + SearXNG + agente interactivo | Qwen3-30B-A3B-Q4_K_M |
 | `cli-long` | llama-server + SearXNG + agente interactivo | Qwen3-14B-Q5_K_M |
-| `api` | llama-server + SearXNG + API en `http://127.0.0.1:8090` | Qwen3-Coder-30B-A3B |
+| `api` | llama-server + SearXNG + API en `0.0.0.0:8090` | Qwen3-Coder-30B-A3B |
 | `web` | llama-server (`0.0.0.0`) + SearXNG + Open WebUI | Qwen3-30B-A3B-Q4_K_M |
 
-> **Nota de seguridad:** en modo `web` llama-server escucha en `0.0.0.0`,
-> por lo que cualquier dispositivo de la LAN puede alcanzarlo mientras
-> esté activo. Es aceptable en una red doméstica; se añadirá autenticación
-> y/o Tailscale en trabajo futuro.
+> **Nota de seguridad:** en modo `web` llama-server escucha en `0.0.0.0`
+> sin autenticación, por lo que cualquier dispositivo de la LAN puede
+> alcanzarlo mientras esté activo. En modo `api` la API también escucha en
+> `0.0.0.0` y puede protegerse definiendo `API_KEY`. Es aceptable en una red
+> doméstica; Tailscale u otra solución de acceso remoto seguro queda como
+> trabajo futuro.
 
 ## Puesta en marcha
 
@@ -115,11 +117,31 @@ python3 agent/agent.py --debug "pregunta"   # traza detallada en stderr
 ./llm api
 ```
 
-La API escuchará en `http://127.0.0.1:8090`. Prueba rápida:
+La API escuchará en todas las interfaces (`0.0.0.0:8090`). Si defines
+`API_KEY`, los clientes deben incluir el header `Authorization: Bearer`.
 
 ```bash
+# Sin clave
+./llm api
+
+# Con clave
+API_KEY=tu-clave-segura ./llm api
+```
+
+Prueba rápida:
+
+```bash
+# Sin API_KEY
 curl -s http://127.0.0.1:8090/v1/models | python3 -m json.tool
 curl -s -X POST http://127.0.0.1:8090/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"messages":[{"role":"user","content":"¿Qué hora es?"}]}' | python3 -m json.tool
+
+# Con API_KEY
+curl -s http://127.0.0.1:8090/v1/models \
+  -H 'Authorization: Bearer tu-clave-segura' | python3 -m json.tool
+curl -s -X POST http://127.0.0.1:8090/v1/chat/completions \
+  -H 'Authorization: Bearer tu-clave-segura' \
   -H 'Content-Type: application/json' \
   -d '{"messages":[{"role":"user","content":"¿Qué hora es?"}]}' | python3 -m json.tool
 ```
@@ -128,6 +150,7 @@ Streaming:
 
 ```bash
 curl -N -X POST http://127.0.0.1:8090/v1/chat/completions \
+  -H 'Authorization: Bearer tu-clave-segura' \
   -H 'Content-Type: application/json' \
   -d '{"stream":true,"messages":[{"role":"user","content":"hola"}]}'
 ```

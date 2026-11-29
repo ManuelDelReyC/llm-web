@@ -9,7 +9,7 @@ import uuid
 from typing import List, Optional
 from urllib.request import Request, urlopen
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
@@ -25,6 +25,27 @@ LLAMA_URL = os.environ.get(
     "http://127.0.0.1:8080",
 )
 os.environ["LLAMA_BASE_URL"] = LLAMA_URL
+
+API_KEY = os.environ.get("API_KEY")
+
+
+def verify_api_key(
+    authorization: Optional[str] = Header(default=None, alias="Authorization"),
+) -> None:
+    """Valida el header Authorization: Bearer <API_KEY> si API_KEY está definida."""
+
+    if not API_KEY:
+        return
+
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Missing or invalid Authorization header",
+        )
+
+    token = authorization.split(" ", 1)[1].strip()
+    if token != API_KEY:
+        raise HTTPException(status_code=401, detail="Invalid API key")
 
 # Añadir agent/ a sys.path para poder importar agent.py como módulo.
 AGENT_DIR = os.path.join(
@@ -195,7 +216,7 @@ async def stream_answer(messages: List[dict]):
     yield "data: [DONE]\n\n"
 
 
-@app.get("/v1/models")
+@app.get("/v1/models", dependencies=[Depends(verify_api_key)])
 def list_models():
     """Proxy de la lista de modelos de llama-server."""
 
@@ -217,7 +238,7 @@ def list_models():
         )
 
 
-@app.post("/v1/chat/completions")
+@app.post("/v1/chat/completions", dependencies=[Depends(verify_api_key)])
 async def chat_completions(request: ChatRequest):
     """Endpoint compatible con OpenAI Chat Completions."""
 

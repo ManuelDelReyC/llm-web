@@ -19,8 +19,9 @@ con un error.
 - **SearXNG → `127.0.0.1:8081`** gestionado por `./llm` (Docker Compose en
   `searxng/`). Lo consumen el agente (`agent/`) y la búsqueda web nativa de
   Open WebUI.
-- **API del agente → `127.0.0.1:8090`** gestionada por `./llm api`. Ya no se
-  usa en modo `web`; solo sirve a CLI/OpenCode y otras apps.
+- **API del agente → `0.0.0.0:8090`** gestionada por `./llm api` con
+  autenticación opcional vía `API_KEY`. Ya no se usa en modo `web`; sirve a
+  otras apps de la red local y a OpenCode si se configura contra la API.
 - **Open WebUI → `http://localhost:3000`** gestionado por `./llm web` (Docker
   Compose en `open-webui/`). Se conecta directamente a llama-server (`:8080`)
   y a SearXNG para la búsqueda nativa. Para contextos largos usar `./llm web-long`
@@ -36,7 +37,7 @@ con un error.
 ```bash
 ./llm cli          # Terminal interactiva (llama-server + SearXNG + agente)
 ./llm cli-long     # Terminal interactiva para contextos largos (modelo ligero, CTX=40960)
-./llm api          # Solo API en http://127.0.0.1:8090
+./llm api          # API en 0.0.0.0:8090 (requiere API_KEY si está definida)
 ./llm web          # Navegador con Open WebUI (todo el stack)
 ./llm web-long     # Navegador con Open WebUI para contextos largos (modelo ligero, CTX=40960)
 ./llm status       # Ver qué servicios están corriendo
@@ -120,6 +121,8 @@ es ejecutar `agent/agent.py` o `./llm cli` contra los servicios activos.
   Los puertos también se pueden cambiar con variables de entorno al invocar
   `./llm`: `LLAMA_PORT`, `SEARXNG_PORT`, `API_PORT`, `WEBUI_PORT`. La API usa
   `LLAMA_URL` (default `http://127.0.0.1:8080`) para hablar con llama-server.
+  En modo `api` escucha en `0.0.0.0` y, si se define `API_KEY`, exige el header
+  `Authorization: Bearer <API_KEY>`.
 - **`fetch_url.py` truncates page text to `MAX_CONTENT_LENGTH` chars**
   (env var, default 12000; invalid values fall back to 12000). It accepts
   `text/html`, `application/xhtml+xml`, `text/plain` and `application/pdf`

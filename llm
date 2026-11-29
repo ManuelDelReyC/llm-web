@@ -294,9 +294,15 @@ start_api() {
         exit 1
     fi
 
+    if [ -n "${API_KEY:-}" ]; then
+        log "🔑 API protegida con API_KEY"
+    else
+        log "⚠️  API_KEY no definida; el endpoint estará accesible sin clave"
+    fi
+
     log "🚀 Iniciando API en ${host}:${API_PORT}..."
     cd "${REPO_DIR}"
-    LLAMA_URL="${LLAMA_URL}" API_HOST="${host}" API_PORT="${API_PORT}" \
+    LLAMA_URL="${LLAMA_URL}" API_HOST="${host}" API_PORT="${API_PORT}" API_KEY="${API_KEY:-}" \
         nohup "${REPO_DIR}/.venv/bin/uvicorn" server.main:app \
         --host "${host}" --port "${API_PORT}" \
         > "${LOG_DIR}/api.log" 2>&1 \
@@ -602,10 +608,22 @@ run_api() {
     CURRENT_MODE="api"
     start_llama
     start_searxng
-    start_api 127.0.0.1
+    start_api 0.0.0.0
+
+    local lan_ip
+    lan_ip="$(ip -4 route get 1.1.1.1 2>/dev/null \
+        | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}' \
+        | head -n1)"
+    if [ -z "${lan_ip}" ]; then
+        lan_ip="$(hostname -I | awk '{print $1}')"
+    fi
 
     log ""
-    log "✅ API lista en ${API_URL}"
+    log "✅ API lista en ${API_URL} (local)"
+    log "   Accesible desde la red en http://${lan_ip}:${API_PORT}"
+    if [ -n "${API_KEY:-}" ]; then
+        log "   Requiere header 'Authorization: Bearer <API_KEY>'"
+    fi
     log "   Modelo: ${MODEL}"
     log "   Logs: ${LOG_DIR}/api.log"
     log "   Presiona Ctrl+C para detener todo."

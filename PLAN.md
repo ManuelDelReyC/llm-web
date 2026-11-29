@@ -166,12 +166,14 @@ Verificación:
 - Subir un PDF y preguntar por su contenido con citas.
 - Botones de micrófono/lectura funcionan en el navegador.
 
-## Fase 4 — Red local (solo cuando el usuario lo pida)
+## Fase 4 — Red local ✅ HECHA (2026-11-29)
 
-1. API key por header `Authorization: Bearer ...` (validación en FastAPI,
-   ~15 líneas) y clave en variable de entorno.
-2. Escuchar en la IP local en vez de `127.0.0.1`.
-3. Verificación: acceso desde el móvil (misma WiFi) a la API / Open WebUI.
+1. API key por header `Authorization: Bearer ...` validada en FastAPI y
+   configurada con la variable de entorno `API_KEY`.
+2. `./llm api` escucha en `0.0.0.0` para acceso desde la red local.
+3. Verificación: acceso desde la misma WiFi.
+
+Archivos: `server/main.py`, `llm`, `README.md`, `AGENTS.md`.
 
 ## Trabajo futuro (P2/P3)
 
