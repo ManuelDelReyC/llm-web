@@ -171,15 +171,22 @@ acceder desde el móvil u otro dispositivo de la misma WiFi
 SearXNG, por lo que verás el indicador "buscando…" y fuentes clicables en el
 panel de citas.
 
-Para que el modelo sepa la fecha actual y siga las reglas de fuentes del
-agente, crea un modelo de workspace la primera vez:
+El system prompt por defecto ya incluye español, unidades métricas y formato
+Markdown. Si quieres reglas más estrictas de fuentes o un tono diferente, crea
+un modelo de workspace la primera vez:
 
 1. Workspace → Models → Create a model.
 2. Base model: el modelo local cargado.
-3. System prompt en español que incluya `{{CURRENT_DATE}}` y reglas como:
-   priorizar fuentes oficiales, no inventar, citar con `[título](url)` y
-   cerrar con `### Fuentes`.
-4. Admin → Settings → Web Search: asegúrate de que el toggle está ON.
+3. System prompt en español que incluya `{{CURRENT_DATE}}`, instrucciones de
+   formato Markdown, uso directo de `search_web` y `fetch_url` cuando la
+   búsqueda web esté disponible (sin pedir permiso) y reglas como: priorizar
+   fuentes oficiales, no inventar y cerrar con `### Fuentes`.
+4. Admin → Settings → Web Search: asegúrate de que el toggle está ON y de que
+   **Require confirmation before searching** esté desactivado.
+
+> **Nota:** si la cuenta se creó antes de este cambio, los ajustes por defecto
+> pueden estar guardados en la base de datos. En ese caso, edita el system
+> prompt en **Workspace → Models** o crea un nuevo modelo.
 
 > **Nota:** la primera vez que arrancas Open WebUI descarga un modelo de
 > embeddings desde Hugging Face, lo que puede tardar varios minutos. Hasta
@@ -359,10 +366,13 @@ tengas que repetirla.
 
 ### Open WebUI
 
-El system prompt por defecto ya está configurado para responder en español y
-usar unidades métricas. Si quieres añadir datos personales (nombre, ciudad,
-intereses), edita `user_profile.md` y reinicia `./llm web` para que se vuelva
-a inyectar en la configuración.
+El system prompt por defecto ya está configurado para responder en español,
+usar unidades métricas, formatear con Markdown y utilizar `search_web` y
+`fetch_url` directamente cuando la búsqueda web esté activada (sin pedir
+permiso). Si quieres añadir datos personales (nombre, ciudad, intereses),
+añádelos al system prompt en **Workspace → Models** o edita la variable
+`DEFAULT_INTERFACE_SETTINGS` del `docker-compose.yml`; `user_profile.md` solo
+lo lee el agente CLI/API.
 
 Para memoria automática de conversaciones, activa **Memory** en
 **Admin → Settings → Memory**. Open WebUI recordará datos útiles y los

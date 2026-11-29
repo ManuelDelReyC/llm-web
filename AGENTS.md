@@ -130,6 +130,12 @@ es ejecutar `agent/agent.py` o `./llm cli` contra los servicios activos.
 - **`user_profile.md` is read by `agent/agent.py` and injected into the
   system prompt.** Edit it to set language, region, units, and basic facts
   about you. The agent uses it to adapt responses and searches.
+- **Open WebUI's default system prompt includes Markdown formatting and web-search
+  instructions.** Defined in `open-webui/docker-compose.yml`
+  (`DEFAULT_INTERFACE_SETTINGS`), it asks for lists, concise headings, fenced code
+  blocks, and `[title](url)` links when they improve readability, and tells the
+  model to use the `search_web` and `fetch_url` tools directly (without asking
+  permission) when web search is enabled.
 - **Open WebUI talks directly to llama-server in `./llm web`.** Docker
   containers on Linux cannot reach `127.0.0.1` of the host, so `./llm web`
   starts llama-server on `0.0.0.0:8080`. The Open WebUI compose uses
