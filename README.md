@@ -50,6 +50,7 @@ selección puntual sin editar el fichero, usa `MODEL=/ruta/modelo.gguf`.
 ./llm cli-long # Terminal interactiva para contextos largos (14B, CTX=40960)
 ./llm api      # Solo API (modelo Coder, para OpenCode u otras apps)
 ./llm web      # Navegador con Open WebUI (modelo de chat general)
+./llm web-long # Navegador con Open WebUI para contextos largos (14B, CTX=40960)
 ./llm models   # Listar modelos configurados y disponibles
 ./llm status   # Ver qué está corriendo
 ./llm stop     # Parar todo

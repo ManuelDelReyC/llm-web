@@ -23,7 +23,8 @@ con un error.
   usa en modo `web`; solo sirve a CLI/OpenCode y otras apps.
 - **Open WebUI → `http://localhost:3000`** gestionado por `./llm web` (Docker
   Compose en `open-webui/`). Se conecta directamente a llama-server (`:8080`)
-  y a SearXNG para la búsqueda nativa.
+  y a SearXNG para la búsqueda nativa. Para contextos largos usar `./llm web-long`
+  (modelo ligero con `CTX=40960`).
 - **OpenCode** (opcional) lee `opencode.json` del repo y se conecta a
   llama-server directamente. También existe un plan B con MCP documentado
   más abajo.
@@ -37,6 +38,7 @@ con un error.
 ./llm cli-long     # Terminal interactiva para contextos largos (modelo ligero, CTX=40960)
 ./llm api          # Solo API en http://127.0.0.1:8090
 ./llm web          # Navegador con Open WebUI (todo el stack)
+./llm web-long     # Navegador con Open WebUI para contextos largos (modelo ligero, CTX=40960)
 ./llm status       # Ver qué servicios están corriendo
 ./llm stop         # Detener todo
 ./llm webui-reset  # Restablecer la contraseña de admin de Open WebUI
