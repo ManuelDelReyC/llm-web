@@ -4,7 +4,10 @@ import gzip
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from html import unescape
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
@@ -20,6 +23,10 @@ try:
     )
 except ValueError:
     MAX_CONTENT_LENGTH = 12000
+
+
+# Directorio para ficheros temporales aprobado por el entorno.
+TMP_DIR = "/tmp/opencode"
 
 
 def html_to_text(html: str) -> str:
@@ -73,6 +80,40 @@ def decompress_content(raw: bytes, content_encoding: str) -> bytes:
     return raw
 
 
+def _extract_pdf_text(raw: bytes) -> str:
+    """Extrae texto de un PDF usando pdftotext si está disponible."""
+
+    if not shutil.which("pdftotext"):
+        raise ValueError(
+            "El contenido es un PDF y no se encontró pdftotext en PATH. "
+            "Instala poppler-utils (o equivalente) para leer PDFs."
+        )
+
+    os.makedirs(TMP_DIR, exist_ok=True)
+
+    with tempfile.NamedTemporaryFile(
+        suffix=".pdf",
+        dir=TMP_DIR,
+        delete=False,
+    ) as tmp_file:
+        tmp_file.write(raw)
+        pdf_path = tmp_file.name
+
+    try:
+        result = subprocess.run(
+            ["pdftotext", "-layout", pdf_path, "-"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return result.stdout
+    finally:
+        try:
+            os.unlink(pdf_path)
+        except OSError:
+            pass
+
+
 def fetch(url: str) -> dict:
     """Descarga una URL y devuelve texto limpio."""
 
@@ -95,7 +136,10 @@ def fetch(url: str) -> dict:
             ),
             "Accept": (
                 "text/html,application/xhtml+xml,"
-                "application/xml;q=0.9,text/plain;q=0.8,*/*;q=0.5"
+                "application/xml;q=0.9,"
+                "text/plain;q=0.8,"
+                "application/pdf;q=0.7,"
+                "*/*;q=0.5"
             ),
             "Accept-Encoding": "gzip",
         },
@@ -116,24 +160,27 @@ def fetch(url: str) -> dict:
     raw = decompress_content(raw, content_encoding)
 
     # Comprobar el tipo de contenido.
-    if not (
+    is_html = (
         "text/html" in content_type
         or "application/xhtml+xml" in content_type
-        or "text/plain" in content_type
-    ):
+    )
+    is_plain = "text/plain" in content_type
+    is_pdf = "application/pdf" in content_type
+
+    if not (is_html or is_plain or is_pdf):
         raise ValueError(
             f"Tipo de contenido no compatible: {content_type}"
         )
 
-    text = raw.decode(charset, errors="replace")
-
-    if (
-        "text/html" in content_type
-        or "application/xhtml+xml" in content_type
-    ):
-        text = html_to_text(text)
+    if is_pdf:
+        text = _extract_pdf_text(raw)
     else:
-        text = text.strip()
+        text = raw.decode(charset, errors="replace")
+
+        if is_html:
+            text = html_to_text(text)
+        else:
+            text = text.strip()
 
     # Limitar el contenido para proteger el contexto del LLM.
     if len(text) > MAX_CONTENT_LENGTH:

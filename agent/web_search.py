@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import json
+import os
 import sys
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -12,19 +13,34 @@ MAX_RESULTS = 5
 MAX_TITLE_LENGTH = 200
 MAX_SNIPPET_LENGTH = 500
 
+DEFAULT_LANGUAGE = os.environ.get("SEARCH_LANGUAGE", "all")
 
-def search(query: str) -> list[dict]:
+
+def search(
+    query: str,
+    time_range: str | None = None,
+    language: str | None = None,
+) -> list[dict]:
     """
     Busca en SearXNG y devuelve una lista compacta de resultados.
+
+    Args:
+        query: Consulta de búsqueda.
+        time_range: Periodo de tiempo (day, week, month, year).
+        language: Código de idioma para los resultados; usa
+            SEARCH_LANGUAGE desde el entorno si no se indica.
     """
 
-    params = urlencode({
+    params = {
         "q": query,
         "format": "json",
-        "language": "all",
-    })
+        "language": language if language is not None else DEFAULT_LANGUAGE,
+    }
 
-    url = f"{SEARXNG_URL}?{params}"
+    if time_range:
+        params["time_range"] = time_range
+
+    url = f"{SEARXNG_URL}?{urlencode(params)}"
 
     request = Request(
         url,

@@ -1,22 +1,37 @@
-# Open WebUI configurado contra la API propia de llm-web.
-# La API debe estar accesible desde el contenedor; en Linux usamos
-# host.docker.internal + extra_hosts apuntando al gateway del host.
-# Por eso la API debe arrancarse con API_HOST=0.0.0.0.
+# Open WebUI configurado contra llama-server directamente.
+# En modo `./llm web` llama-server escucha en 0.0.0.0:8080 para que el
+# contenedor de Open WebUI lo alcance vía host.docker.internal.
 
 name: open-webui
 
 services:
   open-webui:
     container_name: open-webui
-    image: ghcr.io/open-webui/open-webui:main
+    image: ghcr.io/open-webui/open-webui:v0.12.5
     restart: always
     ports:
       - ${OPEN_WEBUI_PORT:-3000}:8080
     environment:
-      # Endpoint OpenAI-compatible de nuestra API.
-      - OPENAI_API_BASE_URL=http://host.docker.internal:8090/v1
-      # La API no valida clave en la Fase 2, pero Open WebUI la requiere.
+      # Endpoint OpenAI-compatible de llama-server (host).
+      - OPENAI_API_BASE_URL=http://host.docker.internal:8080/v1
+      # llama-server no valida clave, pero Open WebUI la requiere.
       - OPENAI_API_KEY=not-needed
+      # Búsqueda web nativa contra SearXNG.
+      - ENABLE_RAG_WEB_SEARCH=true
+      - RAG_WEB_SEARCH_ENGINE=searxng
+      - SEARXNG_QUERY_URL=http://host.docker.internal:8081/search?q=<query>
+      - RAG_WEB_SEARCH_RESULT_COUNT=5
+      - RAG_WEB_SEARCH_CONCURRENT_REQUESTS=10
+      - RAG_WEB_SEARCH_TRUST_ENV=true
+      # Workaround para Pyodide en 0.10+ (open-webui/open-webui#26390).
+      - ENABLE_PYODIDE_FILE_PERSISTENCE=true
+      # Intérprete de código en el navegador (Pyodide).
+      - ENABLE_CODE_INTERPRETER=true
+      # Personalización de producto.
+      - WEBUI_NAME=LLM Local
+      - ENABLE_COMMUNITY_SHARING=false
+      # System prompt e idioma/unidades por defecto para la cuenta del usuario.
+      - 'DEFAULT_INTERFACE_SETTINGS={"system":"Responde siempre en español (castellano). Usa el sistema métrico decimal (°C, km, km/h, m, kg, l, €). Evita unidades imperiales (°F, millas, pulgadas, libras, onzas) salvo que el usuario las pida. La fecha actual es {{CURRENT_DATE}}.\n\n# Perfil del usuario\n- Idioma preferido: español de España (castellano).\n- Región: España.\n- Sistema de unidades: métrico decimal.\n- Formato de fecha: DD/MM/YYYY.\n- Formato horario: 24 horas.\n- Moneda: euro (€)."}'
     extra_hosts:
       # Habilita host.docker.internal en Docker Engine de Linux.
       - "host.docker.internal:host-gateway"

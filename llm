@@ -219,7 +219,16 @@ start_llama() {
         exit 1
     fi
 
-    log "🚀 Iniciando llama-server (${mode}) con $(basename "${MODEL}") en ${LLAMA_URL}..."
+    local llama_host="127.0.0.1"
+    if [ "${CURRENT_MODE}" = "web" ]; then
+        llama_host="0.0.0.0"
+        log "⚠️  llama-server escuchará en 0.0.0.0:${LLAMA_PORT} (accesible desde la LAN)"
+    fi
+
+    local model_alias
+    model_alias="$(basename "${MODEL}" .gguf)"
+
+    log "🚀 Iniciando llama-server (${mode}) con ${model_alias} en ${LLAMA_URL}..."
     log "   Capas GPU: ${NGL} (auto = tantas como quepan)"
     log "   Contexto: ${CTX} | Batch: ${BATCH} | Slots: ${SLOTS}"
 
@@ -227,7 +236,8 @@ start_llama() {
     # shellcheck disable=SC2086
     nohup "${LLAMA_SERVER}" \
         -m "${MODEL}" \
-        --host 127.0.0.1 \
+        --alias "${model_alias}" \
+        --host "${llama_host}" \
         --port "${LLAMA_PORT}" \
         -ngl "${NGL}" \
         -c "${CTX}" \
@@ -235,7 +245,7 @@ start_llama() {
         -b "${BATCH}" \
         -ub 128 \
         -t 10 \
-        -n 2048 \
+        -n "${PREDICT:-4096}" \
         --timeout 300 \
         --metrics \
         --perf \
@@ -382,7 +392,7 @@ status() {
 
 webui_reset() {
     local volume_name="open-webui_open-webui-data"
-    local image="ghcr.io/open-webui/open-webui:main"
+    local image="ghcr.io/open-webui/open-webui:v0.12.5"
     local was_running=false
     local pass1 pass2
     local reset_output admin_email admin_name
@@ -603,13 +613,12 @@ run_web() {
     CURRENT_MODE="web"
     start_llama
     start_searxng
-    start_api 0.0.0.0
     start_webui
 
     log ""
     log "✅ Open WebUI listo en http://localhost:${WEBUI_PORT}"
     log "   Modelo: ${MODEL}"
-    log "   API expuesta a Docker en 0.0.0.0:${API_PORT}"
+    log "   llama-server expuesto a Docker en 0.0.0.0:${LLAMA_PORT}"
     log "   Logs: ${LOG_DIR}/"
     log "   Presiona Ctrl+C para detener todo."
     log ""

@@ -105,9 +105,78 @@ Realizado:
 - `agent/agent.py` entra en modo interactivo cuando no recibe argumentos.
 - Documentación actualizada en `README.md` y `AGENTS.md`.
 
+## Experiencia web ChatGPT-like — P0-A: quick wins del agente ✅ HECHA (2026-11-13)
+
+Archivos: `agent/agent.py`, `agent/web_search.py`, `agent/fetch_url.py`,
+`server/main.py`, `llm`.
+
+1. Fecha actual en el system prompt (`system_prompt()` en runtime).
+2. Subir límites de generación: `AGENT_MAX_TOKENS` (default 3072),
+   `AGENT_MAX_ITERATIONS` (default 5), `PREDICT` para llama-server (default
+   4096, antes fijo a 2048).
+3. Streaming real de la respuesta final en la API y en CLI.
+4. Citas estilo Perplexity/Kimi (inline markdown + sección `### Fuentes`).
+5. Tool calls estructurados en paralelo (`concurrent.futures`) manteniendo
+   el orden requerido por llama.cpp.
+6. `web_search` más potente: parámetro `time_range` y `SEARCH_LANGUAGE`.
+7. `fetch_url` más robusto: soporte PDF opcional con `pdftotext`.
+
+Verificación:
+- `./llm cli`: "¿qué día es hoy?" → fecha correcta sin buscar.
+- `./llm cli`: "última versión estable de Python" → usa búsqueda, cita con
+  enlaces markdown y sección Fuentes; respuesta no cortada a 1024 tokens.
+- `curl -N -X POST :8090/v1/chat/completions -d '{"stream":true,...}'`
+  → los chunks llegan progresivamente.
+- `python3 agent/web_search.py "noticias IA"` y
+  `python3 agent/fetch_url.py <url>` siguen funcionando standalone.
+
+## Experiencia web ChatGPT-like — P0-B: Open WebUI nativo ✅ HECHA (2026-11-13)
+
+Archivos: `open-webui/docker-compose.yml`, `llm`,
+`searxng/core-config/settings.yml`, `README.md`, `AGENTS.md`.
+
+1. Open WebUI apunta directamente a llama-server (`:8080/v1`) y activa la
+   búsqueda web nativa contra SearXNG.
+2. `./llm web` ya no arranca la API; llama-server escucha en `0.0.0.0` en
+   modo web con aviso de exposición LAN.
+3. Imagen fijada a `ghcr.io/open-webui/open-webui:v0.12.5` con workaround
+   `ENABLE_PYODIDE_FILE_PERSISTENCE=true` para el issue #26390.
+4. `image_proxy: true` en SearXNG.
+5. Documentación actualizada con los pasos de system prompt en Open WebUI.
+
+Pendiente manual (permisos del fichero en este entorno):
+- Confirmar `image_proxy: true` en `searxng/core-config/settings.yml` y
+  reiniciar SearXNG si estaba corriendo.
+
+## Experiencia web ChatGPT-like — P1: intérprete, documentos, voz y personalización ✅ HECHA (2026-11-13)
+
+Archivos: `open-webui/docker-compose.yml`, `README.md`.
+
+1. Intérprete de código (Pyodide) en Open WebUI (`ENABLE_CODE_INTERPRETER=true`
+   y workaround `ENABLE_PYODIDE_FILE_PERSISTENCE=true` para el issue #26390).
+2. Documentar RAG de documentos (subir PDF/MD/TXT o usar `#`).
+3. STT/TTS del navegador (Web Speech API).
+4. Personalización de producto (`WEBUI_NAME=LLM Local`,
+   `ENABLE_COMMUNITY_SHARING=false`).
+
+Verificación:
+- Intérprete ejecuta Python en el navegador.
+- Subir un PDF y preguntar por su contenido con citas.
+- Botones de micrófono/lectura funcionan en el navegador.
+
 ## Fase 4 — Red local (solo cuando el usuario lo pida)
 
 1. API key por header `Authorization: Bearer ...` (validación en FastAPI,
    ~15 líneas) y clave en variable de entorno.
 2. Escuchar en la IP local en vez de `127.0.0.1`.
 3. Verificación: acceso desde el móvil (misma WiFi) a la API / Open WebUI.
+
+## Trabajo futuro (P2/P3)
+
+- Pipe de Open WebUI con `__event_emitter__` para traza visible del agente
+  propio si algún día se quiere en web.
+- Modo "deep research" (multi-query planificada + síntesis con citas).
+- Caché de búsquedas/fetches con TTL (stdlib `shelve`).
+- Memoria a largo plazo de Open WebUI.
+- Tailscale (HTTPS + móvil como PWA).
+- Visión (VLM pequeño) y Whisper local.

@@ -3,7 +3,6 @@
 
 import json
 import os
-import re
 import sys
 import time
 import uuid
@@ -57,8 +56,9 @@ class ChatRequest(BaseModel):
 def build_messages(incoming: List[Message]) -> List[dict]:
     """Construye la lista de mensajes para el agente.
 
-    Mantiene SYSTEM_PROMPT como base e inyecta al final cualquier mensaje
-    system que envíe el cliente, para no perder las reglas de fuentes.
+    Mantiene el system prompt dinámico del agente como base e inyecta al
+    final cualquier mensaje system que envíe el cliente, para no perder
+    las reglas de fuentes.
     """
 
     user_system = [
@@ -68,7 +68,7 @@ def build_messages(incoming: List[Message]) -> List[dict]:
         m for m in incoming if m.role != "system"
     ]
 
-    system_content = agent.SYSTEM_PROMPT
+    system_content = agent.system_prompt()
 
     if user_system:
         system_content += "\n\n" + "\n\n".join(
@@ -113,61 +113,84 @@ def openai_response(answer: str, model: Optional[str] = None) -> dict:
     }
 
 
+def _sse_chunk(
+    completion_id: str,
+    created: int,
+    model: str,
+    delta: dict,
+    finish_reason: Optional[str] = None,
+) -> str:
+    """Formatea un chunk de streaming como evento SSE."""
+
+    return (
+        "data: "
+        + json.dumps({
+            "id": completion_id,
+            "object": "chat.completion.chunk",
+            "created": created,
+            "model": model,
+            "choices": [
+                {
+                    "index": 0,
+                    "delta": delta,
+                    "finish_reason": finish_reason,
+                }
+            ],
+        })
+        + "\n\n"
+    )
+
+
 async def stream_answer(messages: List[dict]):
     """Genera eventos SSE con la respuesta del agente."""
-
-    answer = await run_in_threadpool(
-        agent.run_agent_conversation,
-        messages,
-    )
 
     completion_id = f"chatcmpl-{uuid.uuid4().hex}"
     created = int(time.time())
     model = agent.MODEL
 
+    # El modelo se detecta en la primera llamada del agente.
+    # Forzamos la detección antes de empezar el stream.
+    model = await run_in_threadpool(agent.get_model_name)
+
     # Primer chunk: rol del asistente.
-    yield (
-        "data: "
-        + json.dumps(
-            {
-                "id": completion_id,
-                "object": "chat.completion.chunk",
-                "created": created,
-                "model": model,
-                "choices": [
-                    {
-                        "index": 0,
-                        "delta": {"role": "assistant"},
-                        "finish_reason": None,
-                    }
-                ],
-            }
-        )
-        + "\n\n"
+    yield _sse_chunk(
+        completion_id,
+        created,
+        model,
+        {"role": "assistant"},
     )
 
-    # Contenido palabra a palabra (preservando espacios).
-    tokens = re.findall(r"\S+|\s+", answer)
-    for token in tokens:
-        yield (
-            "data: "
-            + json.dumps(
-                {
-                    "id": completion_id,
-                    "object": "chat.completion.chunk",
-                    "created": created,
-                    "model": model,
-                    "choices": [
-                        {
-                            "index": 0,
-                            "delta": {"content": token},
-                            "finish_reason": None,
-                        }
-                    ],
-                }
+    # Consumir el generador del agente y reenviar cada delta.
+    sync_gen = await run_in_threadpool(
+        agent.run_agent_conversation_stream,
+        messages,
+    )
+
+    while True:
+        try:
+            delta_content = await run_in_threadpool(
+                next,
+                sync_gen,
             )
-            + "\n\n"
-        )
+        except StopIteration:
+            break
+
+        if delta_content:
+            yield _sse_chunk(
+                completion_id,
+                created,
+                model,
+                {"content": delta_content},
+            )
+
+    # Chunk final.
+    yield _sse_chunk(
+        completion_id,
+        created,
+        model,
+        {},
+        finish_reason="stop",
+    )
 
     yield "data: [DONE]\n\n"
 

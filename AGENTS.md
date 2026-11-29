@@ -14,14 +14,19 @@ hermano *fuera de este repo*:
 con un error.
 
 - **llama.cpp server → `127.0.0.1:8080`** gestionado por `./llm`.
+  En modo `web` escucha en `0.0.0.0` para que el contenedor de Open WebUI lo
+  alcance vía `host.docker.internal`.
 - **SearXNG → `127.0.0.1:8081`** gestionado por `./llm` (Docker Compose en
-  `searxng/`).
-- **API del agente → `127.0.0.1:8090`** gestionada por `./llm api` / `./llm web`.
+  `searxng/`). Lo consumen el agente (`agent/`) y la búsqueda web nativa de
+  Open WebUI.
+- **API del agente → `127.0.0.1:8090`** gestionada por `./llm api`. Ya no se
+  usa en modo `web`; solo sirve a CLI/OpenCode y otras apps.
 - **Open WebUI → `http://localhost:3000`** gestionado por `./llm web` (Docker
-  Compose en `open-webui/`).
-- **OpenCode** (opcional) lee `opencode.json` del repo y se conecta a la API
-  local como proveedor personalizado. También existe un plan B con MCP
-  documentado más abajo.
+  Compose en `open-webui/`). Se conecta directamente a llama-server (`:8080`)
+  y a SearXNG para la búsqueda nativa.
+- **OpenCode** (opcional) lee `opencode.json` del repo y se conecta a
+  llama-server directamente. También existe un plan B con MCP documentado
+  más abajo.
 
 ## Commands
 
@@ -66,17 +71,17 @@ es ejecutar `agent/agent.py` o `./llm cli` contra los servicios activos.
 
 - **Pure Python stdlib only for the agent tools.** No `requirements.txt`, no
   venv, no packages to install for `agent/*.py` (uses `urllib`, `subprocess`,
-  `json`, `re`, `gzip`). The API (`server/main.py`) is the exception: it runs
-  inside `.venv/` with `fastapi` + `uvicorn`. Do not add third-party
-  dependencies to the agent without confirming — the zero-install design is
-  intentional. `fetch_url.py` deliberately refuses Brotli (`br`) rather than
-  pull in a dep.
+  `json`, `re`, `gzip`, `concurrent.futures`). The API (`server/main.py`) is
+  the exception: it runs inside `.venv/` with `fastapi` + `uvicorn`. Do not
+  add third-party dependencies to the agent without confirming — the
+  zero-install design is intentional. `fetch_url.py` deliberately refuses
+  Brotli (`br`) rather than pull in a dep.
 - **The three Python files are importable modules AND standalone CLIs.**
   `agent.py` imports `search()` from `web_search.py` and `fetch()` from
   `fetch_url.py` and calls them in-process (no subprocesses). Both tools are
   still runnable standalone (`python3 agent/web_search.py "query"`,
-  `python3 agent/fetch_url.py URL`) and print JSON to stdout. The future API
-  (see `PLAN.md`) will import the same functions — keep them import-safe
+  `python3 agent/fetch_url.py URL`) and print JSON to stdout. The API
+  (`server/main.py`) imports the same functions — keep them import-safe
   (no side effects at import time).
 - **The model name is auto-detected at runtime.** `agent.py` queries
   `llama-server`'s `/v1/models` and uses the loaded GGUF's id, falling back to
@@ -102,6 +107,11 @@ es ejecutar `agent/agent.py` o `./llm cli` contra los servicios activos.
   (`search.formats: [html, json]`). That dir is bind-mounted to
   `/etc/searxng/`, so after editing `settings.yml` run
   `docker compose restart core` to apply.
+- **Open WebUI also uses SearXNG** for its native web search. The same
+  `searxng/core-config/settings.yml` must keep `image_proxy: true` if you want
+  image thumbnails in Open WebUI. In `./llm web` mode, the container reaches
+  SearXNG through `host.docker.internal`, so `searxng/.env` must bind
+  SearXNG to `0.0.0.0` (not `127.0.0.1`).
 - **Ports are configurable in `searxng/.env`** (`SEARXNG_PORT=8081`,
   `SEARXNG_HOST=127.0.0.1`). If you change them, also update the hardcoded
   `SEARXNG_URL` in `web_search.py` and `LLAMA_BASE_URL`/port in `agent.py`.
@@ -109,23 +119,27 @@ es ejecutar `agent/agent.py` o `./llm cli` contra los servicios activos.
   `./llm`: `LLAMA_PORT`, `SEARXNG_PORT`, `API_PORT`, `WEBUI_PORT`. La API usa
   `LLAMA_URL` (default `http://127.0.0.1:8080`) para hablar con llama-server.
 - **`fetch_url.py` truncates page text to `MAX_CONTENT_LENGTH` chars**
-  (env var, default 12000; invalid values fall back to 12000) and only
-  accepts `text/html`, `application/xhtml+xml`, or `text/plain`.
-- **Open WebUI needs the API to listen on `0.0.0.0`.** Docker containers on
-  Linux cannot reach `127.0.0.1` of the host. `./llm web` arranca la API en
-  `0.0.0.0:8090` automáticamente; el compose de Open WebUI usa
-  `host.docker.internal:8090` más `extra_hosts` para alcanzarla. Si tu
-  instalación de Docker no soporta `host.docker.internal`, cambia la API a
-  `0.0.0.0` y ajusta `OPENAI_API_BASE_URL` a la IP LAN del host o usa
-  `network_mode: host` para Open WebUI.
+  (env var, default 12000; invalid values fall back to 12000). It accepts
+  `text/html`, `application/xhtml+xml`, `text/plain` and `application/pdf`
+  (the latter only if `pdftotext` is available in PATH).
+- **`user_profile.md` is read by `agent/agent.py` and injected into the
+  system prompt.** Edit it to set language, region, units, and basic facts
+  about you. The agent uses it to adapt responses and searches.
+- **Open WebUI talks directly to llama-server in `./llm web`.** Docker
+  containers on Linux cannot reach `127.0.0.1` of the host, so `./llm web`
+  starts llama-server on `0.0.0.0:8080`. The Open WebUI compose uses
+  `host.docker.internal:8080` plus `extra_hosts` to reach it. This exposes
+  llama-server to the LAN while the mode is active; accept only on trusted
+  networks.
 - **Open WebUI downloads an embedding model on first start.** It fetches
   `sentence-transformers/all-MiniLM-L6-v2` from Hugging Face, so the UI may
   be unresponsive for a few minutes until the download finishes.
-- **OpenCode usa `opencode.json` del repo.** El proveedor `llm-web` apunta a
-  `http://127.0.0.1:8090/v1` y el modelo seleccionado es `llm-web/local-model`.
-  La API ignora el campo `model` (lo hace también llama-server), así que el
-  valor sirve solo para que OpenCode pueda dirigir las peticiones. La primera
-  vez selecciona el modelo con `/models` o `opencode models`.
+- **OpenCode usa `opencode.json` del repo.** El proveedor `llama` apunta a
+  llama-server (`http://127.0.0.1:8080/v1`) y el modelo seleccionado es
+  `llama/qwen3-coder`. La API ignora el campo `model` (lo hace también
+  llama-server), así que el valor sirve solo para que OpenCode pueda dirigir
+  las peticiones. La primera vez selecciona el modelo con `/models` o
+  `opencode models`.
 - **Plan B con MCP disponible.** Si el proveedor personalizado no funciona
   bien (por ejemplo, problemas de tool calling con el modelo local), existe
   un fallback en `mcp/web_search.py` y `mcp/fetch_url.py` que expone las

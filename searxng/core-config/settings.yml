@@ -12,4 +12,4 @@ search:
 server:
   secret_key: "cb8b3ead8ca7edf9ae11b9b085e428fd839de6e1ef355aca60fa68fffc3eb912"
   limiter: false
-  image_proxy: false
+  image_proxy: true
