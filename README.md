@@ -171,6 +171,13 @@ acceder desde el móvil u otro dispositivo de la misma WiFi
 SearXNG, por lo que verás el indicador "buscando…" y fuentes clicables en el
 panel de citas.
 
+> **Tokens consumidos:** para ver el uso de tokens de cada respuesta en la
+> interfaz, se usa el filtro **Token Usage & Cost Display**. Se instala como
+> Function/Filter global en Open WebUI (`Admin Panel → Functions`) y el modelo
+> debe tener la capacidad **Usage** activa (`Workspace → Models → Capabilities`)
+> para que `llama-server` reporte el consumo. En modelos locales no aparece
+> coste monetario.
+
 El system prompt por defecto ya incluye español, unidades métricas y formato
 Markdown. Si quieres reglas más estrictas de fuentes o un tono diferente, crea
 un modelo de workspace la primera vez:

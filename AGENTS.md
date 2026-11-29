@@ -136,6 +136,11 @@ es ejecutar `agent/agent.py` o `./llm cli` contra los servicios activos.
   blocks, and `[title](url)` links when they improve readability, and tells the
   model to use the `search_web` and `fetch_url` tools directly (without asking
   permission) when web search is enabled.
+- **Token usage is shown with the *Token Usage & Cost Display* filter.** It is
+  installed as a global Open WebUI Function (`Admin Panel → Functions`) and reads
+  the normalized `usage` reported by llama-server. The model must have the
+  **Usage** capability enabled (`Workspace → Models → Capabilities`) for token
+  counts to appear; local models report no monetary cost.
 - **Open WebUI talks directly to llama-server in `./llm web`.** Docker
   containers on Linux cannot reach `127.0.0.1` of the host, so `./llm web`
   starts llama-server on `0.0.0.0:8080`. The Open WebUI compose uses

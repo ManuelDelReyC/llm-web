@@ -21,12 +21,22 @@
 - Nombre: Manuel
 - Nombre Completo: Manuel Ignacio del Rey Carral
 - Ciudad: Caceres
+- Direccion: C/Diego Maria Crehuet 21
+- Codigo postal: 10002
 - Provincia / Comunidad autónoma: Extremadura
 - Empresa: Bayer Euroservices SL
 - Poblacion Empresa: Sant Joan Despi, Barcelona
-- Pareja: Laura
+- Pareja: Laura Talavera Cambero
+- Estado Civil: Casado en proceso de Divorcio
+- Padre: Juan Diego del Rey Hernandez
+- Fecha de nacimiento padre: 24/02/1950
+- Madre: María Jesus Carral Corbacho
+- Fecha de nacimiento madre: 07/08/1950
+- Hermano mayor: Juandi, nacido en 1974
+- Hermano menor: Javi, nacido en 1977,
+- Hermana: Isa, nacida en 1985
 - Intereses principales: Tecnologia, informatica, fotografia, deporte al aire libre como correr, montar en bici, montañismo etc.
-- Proyectos actuales:
+- Proyectos actuales: llm-web, divorcio
 - Sexo: Varon
 - Fecha de Nacimiento: 31/07/1975
 - Altura: 173 cm
