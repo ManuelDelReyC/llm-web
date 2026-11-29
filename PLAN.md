@@ -144,9 +144,11 @@ Archivos: `open-webui/docker-compose.yml`, `llm`,
 4. `image_proxy: true` en SearXNG.
 5. Documentación actualizada con los pasos de system prompt en Open WebUI.
 
-Pendiente manual (permisos del fichero en este entorno):
-- Confirmar `image_proxy: true` en `searxng/core-config/settings.yml` y
-  reiniciar SearXNG si estaba corriendo.
+Verificación manual (2026-11-29):
+- ✅ `image_proxy: true` confirmado en `searxng/core-config/settings.yml:15`.
+- ✅ SearXNG arrancó con ese valor (contenedor iniciado el 2026-11-29 con la
+  configuración actual), por lo que no ha sido necesario reiniciar.
+- ✅ `./llm status` indica que llama-server, SearXNG y Open WebUI están activos.
 
 ## Experiencia web ChatGPT-like — P1: intérprete, documentos, voz y personalización ✅ HECHA (2026-11-13)
 
