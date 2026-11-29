@@ -163,8 +163,10 @@ Presiona `Ctrl+C` en el terminal de `./llm api` para detener todo.
 ./llm web
 ```
 
-Abre `http://localhost:3000`, crea la cuenta de administrador la primera vez y
-empieza a chatear. Open WebUI se conecta **directamente a llama-server**
+Abre `http://localhost:3000` en el PC, crea la cuenta de administrador la
+primera vez y empieza a chatear. `./llm web` también muestra la URL para
+acceder desde el móvil u otro dispositivo de la misma WiFi
+(`http://<IP-local>:3000`). Open WebUI se conecta **directamente a llama-server**
 (`http://host.docker.internal:8080/v1`) y usa la búsqueda web nativa contra
 SearXNG, por lo que verás el indicador "buscando…" y fuentes clicables en el
 panel de citas.

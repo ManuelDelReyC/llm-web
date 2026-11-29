@@ -116,6 +116,19 @@ wait_for_port() {
     return 1
 }
 
+primary_local_ip() {
+    # Devuelve la IP local preferida para acceso LAN.
+
+    local ip
+    ip="$(ip -4 route get 1.1.1.1 2>/dev/null \
+        | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}' \
+        | head -n1)"
+    if [ -z "${ip}" ]; then
+        ip="$(hostname -I | awk '{print $1}')"
+    fi
+    echo "${ip}"
+}
+
 # ---------------------------------------------------------------------------
 # Utilidades de modelos
 # ---------------------------------------------------------------------------
@@ -610,17 +623,9 @@ run_api() {
     start_searxng
     start_api 0.0.0.0
 
-    local lan_ip
-    lan_ip="$(ip -4 route get 1.1.1.1 2>/dev/null \
-        | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}' \
-        | head -n1)"
-    if [ -z "${lan_ip}" ]; then
-        lan_ip="$(hostname -I | awk '{print $1}')"
-    fi
-
     log ""
     log "✅ API lista en ${API_URL} (local)"
-    log "   Accesible desde la red en http://${lan_ip}:${API_PORT}"
+    log "   Accesible desde la red en http://$(primary_local_ip):${API_PORT}"
     if [ -n "${API_KEY:-}" ]; then
         log "   Requiere header 'Authorization: Bearer <API_KEY>'"
     fi
@@ -641,6 +646,8 @@ run_web() {
 
     log ""
     log "✅ Open WebUI listo en http://localhost:${WEBUI_PORT}"
+    log "   Desde el móvil u otro dispositivo de la misma WiFi:"
+    log "   http://$(primary_local_ip):${WEBUI_PORT}"
     log "   Modelo: ${MODEL}"
     log "   llama-server expuesto a Docker en 0.0.0.0:${LLAMA_PORT}"
     log "   Logs: ${LOG_DIR}/"
@@ -681,6 +688,8 @@ run_web_long_mode() {
 
     log ""
     log "✅ Open WebUI (contexto largo) listo en http://localhost:${WEBUI_PORT}"
+    log "   Desde el móvil u otro dispositivo de la misma WiFi:"
+    log "   http://$(primary_local_ip):${WEBUI_PORT}"
     log "   Modelo: ${MODEL}"
     log "   Contexto: ${CTX} tokens"
     log "   llama-server expuesto a Docker en 0.0.0.0:${LLAMA_PORT}"
